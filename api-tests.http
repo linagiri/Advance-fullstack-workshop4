@@ -1,0 +1,86 @@
+@baseUrl = http://127.0.0.1:8000/api
+
+### 1. Create a student (expect 201)
+POST {{baseUrl}}/students
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Sameer Dahal",
+    "email": "sameer@example.com",
+    "phone": "9800000000",
+    "address": "Kathmandu",
+    "date_of_birth": "2003-05-10"
+}
+
+### 2. Get all students (expect 200)
+GET {{baseUrl}}/students
+Accept: application/json
+
+### 3. Get one student (expect 200)
+GET {{baseUrl}}/students/1
+Accept: application/json
+
+### 4. Update a student (expect 200)
+PUT {{baseUrl}}/students/1
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "Sameer Dahal",
+    "email": "sameer@example.com",
+    "phone": "9811111111",
+    "address": "Lalitpur",
+    "date_of_birth": "2003-05-10"
+}
+
+### 5. Delete a student (expect 204)
+DELETE {{baseUrl}}/students/1
+Accept: application/json
+
+### 6. Create a course (expect 201)
+POST {{baseUrl}}/courses
+Content-Type: application/json
+Accept: application/json
+
+{
+    "code": "6CS056",
+    "name": "Web Development",
+    "description": "Laravel full-stack workshop",
+    "credits": 15
+}
+
+### 7. Get all courses (expect 200)
+GET {{baseUrl}}/courses
+Accept: application/json
+
+### 8. Get one course (expect 200)
+GET {{baseUrl}}/courses/1
+Accept: application/json
+
+### 9. Update a course (expect 200)
+PUT {{baseUrl}}/courses/1
+Content-Type: application/json
+Accept: application/json
+
+{
+    "code": "6CS056",
+    "name": "Web Development",
+    "description": "Laravel full-stack workshop",
+    "credits": 30
+}
+
+### 10. Delete a course (expect 204)
+DELETE {{baseUrl}}/courses/1
+Accept: application/json
+
+### 11. Validation error - empty student (expect 422)
+POST {{baseUrl}}/students
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+### 12. Student that doesn't exist (expect 404)
+GET {{baseUrl}}/students/999
+Accept: application/json
