@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -11,10 +12,7 @@ use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    /**
-     * List courses.
-     * Admin sees every course; a normal user sees only their own.
-     */
+    
     public function index(Request $request): View
     {
         $courses = $request->user()->isAdmin()
@@ -24,19 +22,37 @@ class CourseController extends Controller
         return view('courses.index', ['courses' => $courses]);
     }
 
-    /**
-     * Show the form for creating a course.
-     * An empty Course is passed so the shared _form works for create and edit.
-     */
+    
+    public function search(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+
+        $query = $request->user()->isAdmin()
+            ? Course::with('user')
+            : $request->user()->courses();
+
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        $courses = $query->latest()->get()->map(fn (Course $course) => [
+            'id' => $course->id,
+            'code' => $course->code,
+            'name' => $course->name,
+            'credits' => $course->credits,
+            'owner' => $course->user?->name ?? 'No owner',
+        ]);
+
+        return response()->json($courses);
+    }
+
+    
     public function create(): View
     {
         return view('courses.create', ['course' => new Course()]);
     }
 
-    /**
-     * Save a new course.
-     * The owner is the logged-in user - user_id is never taken from the form.
-     */
+    
     public function store(Request $request): RedirectResponse
     {
         $course = $request->user()->courses()->create(
@@ -96,10 +112,7 @@ class CourseController extends Controller
             ->with('success', 'Course deleted successfully!');
     }
 
-    /**
-     * Validation rules, written once and used by both store and update.
-     * When updating, the course's own code is ignored by the unique check.
-     */
+    
     private function rules(?Course $course = null): array
     {
         return [

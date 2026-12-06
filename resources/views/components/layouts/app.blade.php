@@ -11,6 +11,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    {{-- NEW: lets JavaScript read the CSRF token for forms it builds itself --}}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <title>{{ $title }} | Training Institute</title>
 
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -45,6 +48,9 @@
         </div>
 
     </div>
+
+    {{-- NEW: pages add their own <script> here with @push('scripts') --}}
+    @stack('scripts')
 
 </body>
 

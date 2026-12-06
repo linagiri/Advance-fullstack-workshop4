@@ -3,39 +3,71 @@
 namespace App\Http\Controllers;
 
 use App\Models\Student;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/**
- * Students belong to the training institute, not to one staff member,
- * so every logged-in user has full access (no ownership gate here).
- */
+
 class StudentController extends Controller
 {
-    /**
-     * List all students.
-     */
+    // Number of students shown on each page
+    private const PER_PAGE = 10;
+
+    
     public function index(): View
     {
-        return view('students.index', [
-            'students' => Student::latest()->get(),
+        return view('students.index');
+    }
+
+   
+    public function data(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $page = max(1, (int) $request->query('page', 1));
+
+        $query = Student::query();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $total = $query->count();
+        $lastPage = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min($page, $lastPage);
+
+        $students = $query
+            ->orderByDesc('id')
+            ->skip(($page - 1) * self::PER_PAGE)
+            ->take(self::PER_PAGE)
+            ->get()
+            ->map(fn (Student $student) => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+                'phone' => $student->phone,
+                'age' => $student->age,
+            ]);
+
+        return response()->json([
+            'students' => $students,
+            'current_page' => $page,
+            'last_page' => $lastPage,
         ]);
     }
 
-    /**
-     * Show the form for creating a student.
-     * An empty Student is passed so the shared _form works for create and edit.
-     */
+    
     public function create(): View
     {
         return view('students.create', ['student' => new Student()]);
     }
 
-    /**
-     * Save a new student.
-     */
+   
     public function store(Request $request): RedirectResponse
     {
         $student = Student::create($request->validate($this->rules()));
@@ -45,25 +77,19 @@ class StudentController extends Controller
             ->with('success', "Student {$student->name} created successfully!");
     }
 
-    /**
-     * Show one student.
-     */
+   
     public function show(Student $student): View
     {
         return view('students.show', ['student' => $student]);
     }
 
-    /**
-     * Show the form for editing a student.
-     */
+    
     public function edit(Student $student): View
     {
         return view('students.edit', ['student' => $student]);
     }
 
-    /**
-     * Save changes to a student.
-     */
+   
     public function update(Request $request, Student $student): RedirectResponse
     {
         $student->update($request->validate($this->rules($student)));
@@ -73,9 +99,7 @@ class StudentController extends Controller
             ->with('success', 'Student updated successfully!');
     }
 
-    /**
-     * Delete a student.
-     */
+    
     public function destroy(Student $student): RedirectResponse
     {
         $student->delete();
@@ -85,10 +109,7 @@ class StudentController extends Controller
             ->with('success', 'Student deleted successfully!');
     }
 
-    /**
-     * Validation rules, written once and used by both store and update.
-     * When updating, the student's own email is ignored by the unique check.
-     */
+    
     private function rules(?Student $student = null): array
     {
         return [
